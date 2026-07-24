@@ -34,6 +34,20 @@ final class TodoListViewModel {
         }
     }
 
+    func deleteTodo(_ todo: Todo) async {
+        do {
+            var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent("todos/\(todo.id)"))
+            request.httpMethod = "DELETE"
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 204 else {
+                throw URLError(.badServerResponse)
+            }
+            await loadTodos()
+        } catch {
+            print("Failed to delete todo: \(error)")
+        }
+    }
+
     func createTodo() async {
         let trimmedTitle = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { return }

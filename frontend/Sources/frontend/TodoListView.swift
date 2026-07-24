@@ -29,6 +29,11 @@ struct TodoListView: View {
                 .onTapGesture {
                     Task { await viewModel.toggleCompletion(of: todo) }
                 }
+                .swipeActions {
+                    Button("Delete", role: .destructive) {
+                        Task { await viewModel.deleteTodo(todo) }
+                    }
+                }
             }
         }
         .frame(minWidth: 300, minHeight: 400)

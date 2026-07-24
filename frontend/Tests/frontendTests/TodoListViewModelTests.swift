@@ -111,6 +111,33 @@ struct TodoListViewModelTests {
         #expect(putRequestBody != nil)
         #expect(await viewModel.todos.first?.isCompleted == true)
     }
+
+    @Test
+    func deletingTodoSendsDeleteAndRefetchesList() async throws {
+        var deleteRequestMethod: String?
+        var getRequestCount = 0
+        StubURLProtocol.handler = { request in
+            if request.httpMethod == "DELETE" {
+                deleteRequestMethod = request.httpMethod
+                return (204, Data())
+            }
+            getRequestCount += 1
+            return (200, Data("[]".utf8))
+        }
+        URLProtocol.registerClass(StubURLProtocol.self)
+        defer {
+            StubURLProtocol.handler = nil
+            URLProtocol.unregisterClass(StubURLProtocol.self)
+        }
+
+        let viewModel = await TodoListViewModel()
+        let todo = Todo(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, title: "Buy milk", isCompleted: false)
+        await viewModel.deleteTodo(todo)
+
+        #expect(deleteRequestMethod == "DELETE")
+        #expect(getRequestCount == 1)
+        #expect(await viewModel.todos.isEmpty)
+    }
 }
 
 private extension URLRequest {
