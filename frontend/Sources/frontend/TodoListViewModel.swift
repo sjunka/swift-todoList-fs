@@ -20,6 +20,24 @@ final class TodoListViewModel {
         }
     }
 
+    func toggleCompletion(of todo: Todo) async {
+        do {
+            var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent("todos/\(todo.id)"))
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(UpdateTodoRequest(isCompleted: !todo.isCompleted))
+
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+                throw URLError(.badServerResponse)
+            }
+
+            await loadTodos()
+        } catch {
+            print("Failed to update todo: \(error)")
+        }
+    }
+
     func createTodo() async {
         let trimmedTitle = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { return }

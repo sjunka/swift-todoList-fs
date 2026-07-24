@@ -1,4 +1,5 @@
 import Foundation
+import SharedModels
 import Testing
 @testable import frontend
 
@@ -85,5 +86,46 @@ struct TodoListViewModelTests {
         await viewModel.createTodo()
 
         #expect(await viewModel.newTodoTitle == "Buy milk")
+    }
+
+    @Test
+    func togglingCompletionSendsPatchAndRefetchesList() async throws {
+        var putRequestBody: Data?
+        StubURLProtocol.handler = { request in
+            if request.httpMethod == "PUT" {
+                putRequestBody = request.httpBodyStreamData() ?? request.httpBody
+                return (200, Data())
+            }
+            return (200, Data(#"[{"id":"00000000-0000-0000-0000-000000000001","title":"Buy milk","isCompleted":true}]"#.utf8))
+        }
+        URLProtocol.registerClass(StubURLProtocol.self)
+        defer {
+            StubURLProtocol.handler = nil
+            URLProtocol.unregisterClass(StubURLProtocol.self)
+        }
+
+        let viewModel = await TodoListViewModel()
+        let todo = Todo(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, title: "Buy milk", isCompleted: false)
+        await viewModel.toggleCompletion(of: todo)
+
+        #expect(putRequestBody != nil)
+        #expect(await viewModel.todos.first?.isCompleted == true)
+    }
+}
+
+private extension URLRequest {
+    func httpBodyStreamData() -> Data? {
+        guard let stream = httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 1024
+        var buffer = [UInt8](repeating: 0, count: bufferSize)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: bufferSize)
+            if read > 0 { data.append(buffer, count: read) }
+            else { break }
+        }
+        return data
     }
 }

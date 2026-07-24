@@ -18,10 +18,16 @@ struct TodoListView: View {
             List(viewModel.todos) { todo in
                 HStack {
                     Text(todo.title)
+                        .strikethrough(todo.isCompleted)
+                        .foregroundStyle(todo.isCompleted ? .secondary : .primary)
                     Spacer()
                     if todo.isCompleted {
                         Image(systemName: "checkmark")
                     }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    Task { await viewModel.toggleCompletion(of: todo) }
                 }
             }
         }
