@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+.vscode/
+*.xcodeproj
+DerivedData/

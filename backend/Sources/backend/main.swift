@@ -1,3 +1,6 @@
+// main.swift: backend entry point. Wires up an actor-isolated in-memory todo store to a
+// Hummingbird HTTP router and starts the server.
+
 import Foundation
 import Hummingbird
 import NIOCore
@@ -5,13 +8,22 @@ import SharedModels
 
 actor TodoStore {
     private var todos: [UUID: Todo] = [:]
+    private var order: [UUID] = []
+
+    init(seed: [Todo] = []) {
+        for todo in seed {
+            order.append(todo.id)
+            todos[todo.id] = todo
+        }
+    }
 
     func create(_ todo: Todo) {
+        if todos[todo.id] == nil { order.append(todo.id) }
         todos[todo.id] = todo
     }
 
     func read() -> [Todo] {
-        todos.values.sorted { $0.id.uuidString < $1.id.uuidString }
+        order.compactMap { todos[$0] }
     }
 
     func update(_ id: UUID, title: String, isCompleted: Bool) -> Todo? {
@@ -23,11 +35,16 @@ actor TodoStore {
     }
 
     func delete(_ id: UUID) -> Bool {
-        todos.removeValue(forKey: id) != nil
+        guard todos.removeValue(forKey: id) != nil else { return false }
+        order.removeAll { $0 == id }
+        return true
     }
 }
 
-let todoStore = TodoStore()
+let todoStore = TodoStore(seed: [
+    Todo(title: "Buy groceries"),
+    Todo(title: "Write ticket 2 report")
+])
 
 struct CreateTodoRequest: Decodable {
     let title: String
@@ -55,10 +72,8 @@ func extractIdFromPath(_ request: Request) -> UUID? {
     return UUID(uuidString: idStr)
 }
 
-extension Todo: ResponseGenerator {
-    public func response(from request: Request, context: some RequestContext) throws -> Response {
-        try jsonResponse(self)
-    }
+func errorResponse(_ message: String, status: HTTPResponse.Status) throws -> Response {
+    try jsonResponse(["error": message], status: status)
 }
 
 @main
@@ -66,41 +81,43 @@ struct App {
     static func main() async throws {
         let router = Router()
 
-        router.get("/todos") { _, context -> [Todo] in
-            await todoStore.read()
+        router.get("/todos") { _, context -> Response in
+            try jsonResponse(await todoStore.read())
         }
 
-        router.post("/todos") { request, context -> Todo in
+        router.post("/todos") { request, context -> Response in
             let body = try await request.decode(as: CreateTodoRequest.self, context: context)
             let todo = Todo(title: body.title)
             await todoStore.create(todo)
-            return todo
+            return try jsonResponse(todo, status: .created)
         }
 
         router.put("/todos/:id") { request, context -> Response in
             guard let uuid = extractIdFromPath(request) else {
-                return try jsonResponse(["error": "Invalid id"], status: .badRequest)
+                return try errorResponse("Invalid id", status: .badRequest)
             }
             let body = try await request.decode(as: UpdateTodoRequest.self, context: context)
             guard let updated = await todoStore.update(uuid, title: body.title, isCompleted: body.isCompleted) else {
-                return try jsonResponse(["error": "Todo not found"], status: .notFound)
+                return try errorResponse("Todo not found", status: .notFound)
             }
-            return try updated.response(from: request, context: context)
+            return try jsonResponse(updated)
         }
 
         router.delete("/todos/:id") { request, context -> Response in
             guard let uuid = extractIdFromPath(request) else {
-                return try jsonResponse(["error": "Invalid id"], status: .badRequest)
+                return try errorResponse("Invalid id", status: .badRequest)
             }
             let deleted = await todoStore.delete(uuid)
             if deleted {
                 return Response(status: .ok)
             } else {
-                return try jsonResponse(["error": "Todo not found"], status: .notFound)
+                return try errorResponse("Todo not found", status: .notFound)
             }
         }
 
-        let app = Application(router: router, configuration: .init(address: .hostname("127.0.0.1", port: 8080)))
+        let app = Application(router: router, configuration: .init(address: .hostname(ServerAddress.host, port: ServerAddress.port)))
+        print("Listening on \(ServerAddress.host):\(ServerAddress.port)")
+        fflush(stdout)
         try await app.runService()
     }
 }
