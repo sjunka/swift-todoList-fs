@@ -1,4 +1,5 @@
 // swift-tools-version:6.0
+// Package.swift: manifest for the Hummingbird backend executable.
 import PackageDescription
 
 let package = Package(

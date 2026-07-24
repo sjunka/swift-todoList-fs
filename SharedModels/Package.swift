@@ -1,4 +1,5 @@
 // swift-tools-version:6.0
+// Package.swift: manifest for the shared data-contract library used by both backend and frontend.
 import PackageDescription
 
 let package = Package(

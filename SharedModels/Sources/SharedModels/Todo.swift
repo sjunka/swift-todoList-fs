@@ -1,3 +1,6 @@
+// Todo.swift: the shared data contract for a single todo item. Both backend and frontend
+// depend on this package so they agree on the wire format without depending on each other.
+
 import Foundation
 
 public struct Todo: Codable, Identifiable, Sendable {
