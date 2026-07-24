@@ -32,27 +32,27 @@ struct TodoListView: View {
                 Text("No todos yet")
                     .foregroundStyle(.secondary)
                 Spacer()
-            }
-
-            List(viewModel.todos) { todo in
-                HStack {
-                    Text(todo.title)
-                        .strikethrough(todo.isCompleted)
-                        .foregroundStyle(todo.isCompleted ? .secondary : .primary)
-                    Spacer()
-                    if todo.isCompleted {
-                        Image(systemName: "checkmark")
+            } else {
+                List(viewModel.todos) { todo in
+                    HStack {
+                        Text(todo.title)
+                            .strikethrough(todo.isCompleted)
+                            .foregroundStyle(todo.isCompleted ? .secondary : .primary)
+                        Spacer()
+                        if todo.isCompleted {
+                            Image(systemName: "checkmark")
+                        }
+                        Button {
+                            Task { await viewModel.deleteTodo(todo) }
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .buttonStyle(.borderless)
                     }
-                    Button {
-                        Task { await viewModel.deleteTodo(todo) }
-                    } label: {
-                        Image(systemName: "trash")
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        Task { await viewModel.toggleCompletion(of: todo) }
                     }
-                    .buttonStyle(.borderless)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    Task { await viewModel.toggleCompletion(of: todo) }
                 }
             }
         }
