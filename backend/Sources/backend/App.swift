@@ -26,10 +26,10 @@ actor TodoStore {
         order.compactMap { todos[$0] }
     }
 
-    func update(_ id: UUID, title: String, isCompleted: Bool) -> Todo? {
+    func update(_ id: UUID, title: String?, isCompleted: Bool?) -> Todo? {
         guard var todo = todos[id] else { return nil }
-        todo.title = title
-        todo.isCompleted = isCompleted
+        if let title { todo.title = title }
+        if let isCompleted { todo.isCompleted = isCompleted }
         todos[id] = todo
         return todo
     }
@@ -39,11 +39,6 @@ actor TodoStore {
         order.removeAll { $0 == id }
         return true
     }
-}
-
-struct UpdateTodoRequest: Decodable {
-    let title: String
-    let isCompleted: Bool
 }
 
 func jsonResponse<T: Encodable>(_ value: T, status: HTTPResponse.Status = .ok) throws -> Response {

@@ -20,25 +20,47 @@ final class TodoListViewModel {
         }
     }
 
+    func toggleCompletion(of todo: Todo) async {
+        do {
+            try await send(
+                path: "todos/\(todo.id)",
+                method: "PUT",
+                body: UpdateTodoRequest(isCompleted: !todo.isCompleted),
+                expectedStatus: 200
+            )
+            await loadTodos()
+        } catch {
+            print("Failed to update todo: \(error)")
+        }
+    }
+
     func createTodo() async {
         let trimmedTitle = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { return }
 
         do {
-            var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent("todos"))
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(CreateTodoRequest(title: trimmedTitle))
-
-            let (_, response) = try await URLSession.shared.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 201 else {
-                throw URLError(.badServerResponse)
-            }
-
+            try await send(
+                path: "todos",
+                method: "POST",
+                body: CreateTodoRequest(title: trimmedTitle),
+                expectedStatus: 201
+            )
             newTodoTitle = ""
             await loadTodos()
         } catch {
             print("Failed to create todo: \(error)")
+        }
+    }
+
+    private func send(path: String, method: String, body: some Encodable, expectedStatus: Int) async throws {
+        var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent(path))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == expectedStatus else {
+            throw URLError(.badServerResponse)
         }
     }
 }
