@@ -34,6 +34,15 @@ final class TodoListViewModel {
         }
     }
 
+    func deleteTodo(_ todo: Todo) async {
+        do {
+            try await send(path: "todos/\(todo.id)", method: "DELETE", expectedStatus: 204)
+            await loadTodos()
+        } catch {
+            print("Failed to delete todo: \(error)")
+        }
+    }
+
     func createTodo() async {
         let trimmedTitle = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { return }
@@ -57,7 +66,16 @@ final class TodoListViewModel {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
+        try await send(request, expectedStatus: expectedStatus)
+    }
 
+    private func send(path: String, method: String, expectedStatus: Int) async throws {
+        var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent(path))
+        request.httpMethod = method
+        try await send(request, expectedStatus: expectedStatus)
+    }
+
+    private func send(_ request: URLRequest, expectedStatus: Int) async throws {
         let (_, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == expectedStatus else {
             throw URLError(.badServerResponse)

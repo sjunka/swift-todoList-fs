@@ -97,7 +97,7 @@ func buildRouter(store: TodoStore) -> Router<BasicRequestContext> {
         }
         let deleted = await store.delete(uuid)
         if deleted {
-            return Response(status: .ok)
+            return Response(status: .noContent)
         } else {
             return try errorResponse("Todo not found", status: .notFound)
         }

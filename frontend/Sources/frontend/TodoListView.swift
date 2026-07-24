@@ -24,6 +24,12 @@ struct TodoListView: View {
                     if todo.isCompleted {
                         Image(systemName: "checkmark")
                     }
+                    Button {
+                        Task { await viewModel.deleteTodo(todo) }
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {
