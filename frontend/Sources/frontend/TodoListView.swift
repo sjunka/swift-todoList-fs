@@ -9,11 +9,30 @@ struct TodoListView: View {
 
     var body: some View {
         VStack {
+            if let errorMessage = viewModel.errorMessage {
+                HStack {
+                    Text(errorMessage)
+                    Spacer()
+                    Button("Retry") {
+                        Task { await viewModel.retryLastFailedAction() }
+                    }
+                }
+                .padding()
+                .background(.red.opacity(0.15))
+            }
+
             TextField("New todo", text: $viewModel.newTodoTitle)
                 .onSubmit {
                     Task { await viewModel.createTodo() }
                 }
                 .padding()
+
+            if viewModel.todos.isEmpty {
+                Spacer()
+                Text("No todos yet")
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
 
             List(viewModel.todos) { todo in
                 HStack {
