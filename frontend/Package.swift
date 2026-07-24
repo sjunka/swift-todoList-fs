@@ -19,6 +19,10 @@ let package = Package(
             dependencies: [
                 .product(name: "SharedModels", package: "SharedModels")
             ]
+        ),
+        .testTarget(
+            name: "frontendTests",
+            dependencies: ["frontend"]
         )
     ]
 )

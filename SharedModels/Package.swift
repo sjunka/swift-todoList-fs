@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "SharedModels", targets: ["SharedModels"])
     ],
     targets: [
-        .target(name: "SharedModels")
+        .target(name: "SharedModels"),
+        .testTarget(name: "SharedModelsTests", dependencies: ["SharedModels"])
     ]
 )

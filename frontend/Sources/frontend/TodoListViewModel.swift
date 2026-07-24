@@ -8,6 +8,7 @@ import SharedModels
 @Observable
 final class TodoListViewModel {
     private(set) var todos: [Todo] = []
+    var newTodoTitle: String = ""
 
     func loadTodos() async {
         do {
@@ -16,6 +17,28 @@ final class TodoListViewModel {
             todos = try JSONDecoder().decode([Todo].self, from: data)
         } catch {
             print("Failed to load todos: \(error)")
+        }
+    }
+
+    func createTodo() async {
+        let trimmedTitle = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+
+        do {
+            var request = URLRequest(url: ServerConfig.baseURL.appendingPathComponent("todos"))
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(CreateTodoRequest(title: trimmedTitle))
+
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 201 else {
+                throw URLError(.badServerResponse)
+            }
+
+            newTodoTitle = ""
+            await loadTodos()
+        } catch {
+            print("Failed to create todo: \(error)")
         }
     }
 }

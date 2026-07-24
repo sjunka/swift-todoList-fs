@@ -21,6 +21,13 @@ let package = Package(
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "SharedModels", package: "SharedModels")
             ]
+        ),
+        .testTarget(
+            name: "backendTests",
+            dependencies: [
+                "backend",
+                .product(name: "HummingbirdTesting", package: "hummingbird")
+            ]
         )
     ]
 )
